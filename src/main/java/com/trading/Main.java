@@ -5,8 +5,8 @@ public class Main {
     public static void main(String[] args) {
         System.out.println("=== Hedge Calculator ===");
 
-        // MNQ/MES
-        MnqMesCalculator mnqMes = new MnqMesCalculator();
-        mnqMes.printHedgeReport(21500.0, 5800.0, 3);
+        // MGC/SIL
+        MgcSilCalculator mgcSil = new MgcSilCalculator();
+        mgcSil.printHedgeReport(2650.0, 31.5, 5);
     }
 }
