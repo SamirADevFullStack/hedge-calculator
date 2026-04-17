@@ -1,21 +1,38 @@
 package com.trading;
 
+/**
+ * Computes the dollar-neutral hedge between MNQ (Micro Nasdaq) and
+ * MES (Micro S&amp;P 500) futures.
+ *
+ * <p>This class is intentionally free of any I/O or formatting concerns.
+ * It returns plain values / {@link HedgeResult} instances so callers can
+ * decide how to render them. Use {@link HedgeReportFormatter} to turn a
+ * {@link HedgeResult} into a printable string.
+ */
 public class MnqMesCalculator {
 
+    public static final String MNQ_SYMBOL = "MNQ";
+    public static final String MES_SYMBOL = "MES";
+
     // MNQ : Micro Nasdaq → multiplicateur $2
-    private static final int MNQ_MULTIPLIER = 2;
+    public static final int MNQ_MULTIPLIER = 2;
 
     // MES : Micro S&P 500 → multiplicateur $5
-    private static final int MES_MULTIPLIER = 5;
+    public static final int MES_MULTIPLIER = 5;
 
     private final HedgeCalculator hedgeCalculator;
 
     public MnqMesCalculator() {
-        this.hedgeCalculator = new HedgeCalculator();
+        this(new HedgeCalculator());
+    }
+
+    /** Exposed for tests that want to inject a stub/spy hedge calculator. */
+    public MnqMesCalculator(HedgeCalculator hedgeCalculator) {
+        this.hedgeCalculator = hedgeCalculator;
     }
 
     /**
-     * Calcule combien de contrats MES pour hedger N contrats MNQ
+     * Number of MES contracts required to hedge {@code mnqContracts} MNQ contracts.
      */
     public double calculateMesContracts(double mnqPrice, double mesPrice, int mnqContracts) {
         double ratio = hedgeCalculator.calculateHedgeRatio(
@@ -25,15 +42,16 @@ public class MnqMesCalculator {
         return ratio * mnqContracts;
     }
 
-    public void printHedgeReport(double mnqPrice, double mesPrice, int mnqContracts) {
+    /**
+     * Build a {@link HedgeResult} describing the full MNQ/MES hedge. The
+     * returned value carries every piece of data the old {@code printHedgeReport}
+     * used to format, but leaves rendering to the caller.
+     */
+    public HedgeResult computeHedge(double mnqPrice, double mesPrice, int mnqContracts) {
         double mesContracts = calculateMesContracts(mnqPrice, mesPrice, mnqContracts);
-
-        System.out.println("\n=== MNQ/MES Hedge Report ===");
-        System.out.printf("MNQ Price    : $%.2f (x%d = $%.0f/contrat)%n",
-                mnqPrice, MNQ_MULTIPLIER, mnqPrice * MNQ_MULTIPLIER);
-        System.out.printf("MES Price    : $%.2f (x%d = $%.0f/contrat)%n",
-                mesPrice, MES_MULTIPLIER, mesPrice * MES_MULTIPLIER);
-        System.out.printf("Position     : %d contrats MNQ%n", mnqContracts);
-        System.out.printf("Hedge requis : %.1f contrats MES%n", mesContracts);
+        return new HedgeResult(
+                MNQ_SYMBOL, mnqPrice, MNQ_MULTIPLIER, mnqContracts,
+                MES_SYMBOL, mesPrice, MES_MULTIPLIER, mesContracts
+        );
     }
 }
